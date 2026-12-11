@@ -1,5 +1,18 @@
 # Änderungen
 
+## MacBreeze 2.2 — 11. Dezember 2026
+
+- Signiertes T2-SMC-Modul mit regulärem PawnIO 2.2.0; keine neue Testsignatur- oder Startsicherheitsänderung.
+- Separate T2-Einrichtung mit Erkennung, Ja/Nein-Abfrage und Prüfung des offiziellen Installers. Vorhandene Treiber werden nicht automatisch entfernt.
+- Mehrere eigene Sensornamen bleiben erhalten; Rohansicht verwendet die tatsächlichen SMC-Schlüssel.
+- Vor dem Anwenden gespeicherte Kurvenprofile behalten einen gültigen Sensor; leere alte Sensorauswahl fällt auf „höchste Temperatur“ zurück.
+- Tray-Temperatur kann Fahrenheitwerte über 199 anzeigen.
+- Kommandozeile begrenzt feste RPM je Lüfter und weist ungültige, negative oder nicht endliche Eingaben ab.
+- MacBreeze-Logo und Farben auch im Setup, Setup-Texte Deutsch/Englisch; alle acht Designs bleiben erhalten.
+- Neue deutsche und englische README, Installationshinweise, Release-Texte und native Screenshots mit Simulationskennzeichnung.
+
+Technischer Import geprüft gegen Originalstand `38f1c28` nach Version 1.10.1. Vollständige Herkunftshinweise stehen in `NOTICE` und `THIRD-PARTY.md`.
+
 ## MacBreeze 2.1 — 10. November 2026
 
 - Drei zusätzliche Layouts: Studio, Cockpit und Fokus.

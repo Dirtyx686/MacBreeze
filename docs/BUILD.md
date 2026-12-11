@@ -20,7 +20,7 @@ Nach `build.bat` aus dem Projektordner ausführen:
 .\installer\build-installer.ps1
 ```
 
-Ergebnis: `build\MacBreeze-2.1-Setup.exe`. Das Skript prüft das eingebettete Paket mit `/verify`, ohne die App zu installieren. Für den Installer wird .NET Framework 4.5 oder neuer benötigt.
+Ergebnis: `build\MacBreeze-2.2-Setup.exe`. Das Skript prüft das eingebettete Paket mit `/verify`, ohne die App zu installieren. Für den Installer wird .NET Framework 4.5 oder neuer benötigt.
 
 ## Projektstruktur
 
@@ -36,7 +36,9 @@ Ergebnis: `build\MacBreeze-2.1-Setup.exe`. Das Skript prüft das eingebettete Pa
 | `src/pawnio/AppleT2Smc.p` | Quellcode des T2-Moduls, LGPL-2.1-or-later |
 | `dist/AppleT2Smc.bin` | Mitgeliefertes kompiliertes T2-Modul |
 | `third_party/InpOut32/` | Native Bibliotheken, zugehörige Quellen und MIT-Lizenz |
-| `tools/setup-pawnio-t2.ps1` | Optionaler Einrichtungshelfer mit Systemänderungen |
+| `src/gui/PawnIoSetup.cs` | Separater, bestätigter Start des geprüften offiziellen PawnIO-Installers |
+| `tools/setup-pawnio-t2.ps1` | Kompatibilitätsstarter; öffnet nur MacBreeze |
+| `tools/fetch-dependencies.ps1` | SHA-256-geprüfter Download des regulären PawnIO-Installers; keine Installation |
 
 ## Übersetzungen
 
@@ -53,6 +55,16 @@ Englische Texte dienen als Schlüssel. Der Generator meldet fehlende Einträge; 
 
 Der normale Build baut InpOut32 und AppleT2Smc nicht neu. Er verwendet die beigelegten Dateien. Die InpOut32-DLL wurde über ihren SHA-256-Wert dem offiziellen Paket `InpOutBinaries_1501.zip` zugeordnet. Dessen Lizenztext ist unverändert beigefügt.
 
-Für einen eigenen Neubau des T2-Moduls werden zusätzlich der PawnIO-kompatible Compiler und dessen Include-Dateien `pawnio.inc` und `registry.inc` benötigt. Sie gehören zum externen [PawnIO-Projekt](https://github.com/namazso/PawnIO) und dessen Werkzeugen. Dieser separate Modul-Build wurde hier nicht ausgeführt; die Identität eines selbst erzeugten Moduls mit der mitgelieferten BIN-Datei ist nicht bestätigt. Änderungen am Modul erfordern eine erneute Prüfung der Treiber- und Signaturanforderungen.
+Für einen eigenen Neubau des T2-Moduls sind dessen unveränderter Quellcode und die benötigten Include-Dateien aus PawnIO.Modules 0.2.12 unter `src/pawnio/` enthalten. Ein geeigneter Pawn-Compiler ist zusätzlich erforderlich. Der Build verwendet das signierte Originalmodul; ein eigener Neubau besitzt dessen Signatur nicht. Keine Schutzmechanismen als gewöhnlichen Build-Schritt abschalten.
 
-Der [Prüfbericht für 2.1](VERIFICATION-2.1.md) beschreibt, was für diese Version tatsächlich validiert wurde.
+Der reguläre PawnIO-2.2.0-Installer wird bei Bedarf mit festgelegtem SHA-256 heruntergeladen. Er ist eine unveränderte externe Laufzeitabhängigkeit und wird weder beim Build noch bei `/verify` ausgeführt. Er ist nicht im Git-Quellbaum enthalten, aber in den Windows- und Setup-Paketen.
+
+## Regressionstests ohne Hardware
+
+```text
+python tests/verify_update.py
+```
+
+Der Lauf benötigt Python 3, Windows und denselben .NET-Compiler. Er prüft Kernfunktionen ohne SMC-Zugriff und rendert alle acht Designs mit einer simulierten SMC-Implementierung. Test-Einstellungen liegen nur unter `build/verification/config/`. Produktionsprofile, geplante Aufgaben und Treiber werden nicht verändert. Bilder tragen einen Simulationshinweis.
+
+Der [Prüfbericht für 2.2](VERIFICATION-2.2.md) dokumentiert Umfang und Grenzen.

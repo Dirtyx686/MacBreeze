@@ -1,4 +1,4 @@
-﻿// RPMac - libreria del nucleo SMC (reutilizable por la GUI)
+﻿// MacBreeze - libreria del nucleo SMC (reutilizable por la GUI)
 // Copyright (C) 2026 golirt1 - GPL-2.0-only
 // Derivado de applesmc.c (Boichat, Rydberg) / smcFanControl (Holtmann). Ver LICENSE y NOTICE.
 
@@ -57,16 +57,20 @@ namespace MacBreeze {
         static IntPtr pawnHandle = IntPtr.Zero;
         public static bool MmioActive { get { return useMmio; } }
         public static string MmioError = "";   // diagnostic detail when TryInitMmio fails
+        // true cuando el ultimo intento no encontro el dispositivo de PawnIO (CreateFile err 2/3):
+        // PawnIO no esta instalado o no arranco. Lo usa la interfaz para ofrecer instalarlo.
+        public static bool PawnIoMissing = false;
 
         // Open PawnIO and load our T2 SMC module. Returns true on success; on failure
         // MmioError explains exactly which step failed so the UI can guide the user.
         //
         // PawnIO's LoadBinary expects a blob shaped as [4-byte sig_len][sig][AMX].
         // A properly signed .bin already has that shape; a raw .amx does not. To be
-        // robust to either file, we try the file as-is first (signed .bin), and if that
-        // fails we retry it wrapped as [00 00 00 00][file] (unsigned .amx, which the
-        // PawnIO unrestricted edition accepts).
+        // robust to either file, we try the file as-is first (signed .bin), and only if
+        // it is a raw .amx do we retry it wrapped as [00 00 00 00][file] (an unsigned
+        // module, which only the PawnIO unrestricted edition accepts).
         static bool TryInitMmio() {
+            PawnIoMissing = false;
             try {
                 string dir = System.IO.Path.GetDirectoryName(
                     System.Reflection.Assembly.GetExecutingAssembly().Location);
@@ -83,12 +87,13 @@ namespace MacBreeze {
                 if (TryLoadBlob(file)) return true;
                 string firstErr = MmioError;
 
-                // El segundo intento solo tiene sentido si el archivo es un .amx crudo.
-                // Nuestro .bin YA lleva la cabecera, y volver a envolverlo produce
-                // [0000][0000][AMX]: un blob corrupto cuyo error tapaba al de verdad.
-                bool alreadyWrapped = file.Length >= 4
-                                   && file[0] == 0 && file[1] == 0 && file[2] == 0 && file[3] == 0;
-                if (alreadyWrapped) {
+                // El segundo intento solo tiene sentido si el archivo es un .amx crudo, que
+                // empieza por su propio tamaño y la firma AMX (E1 F1). Todo lo demás ya trae
+                // la cabecera [sig_len][firma] —el .bin firmado (sig_len 512) o uno de prueba
+                // (sig_len 0)— y envolverlo otra vez da un blob corrupto cuyo error tapaba al de
+                // verdad: con PawnIO sin instalar repetía el aviso, y si el módulo rechazaba la
+                // máquina añadía un "err 87 ... damaged" falso.
+                if (!IsRawAmx(file)) {
                     MmioError = firstErr;
                     return false;
                 }
@@ -108,13 +113,27 @@ namespace MacBreeze {
             }
         }
 
+        internal static bool IsRawAmx(byte[] file) {
+            return file != null && file.Length >= 6
+                && BitConverter.ToInt32(file, 0) == file.Length
+                && file[4] == 0xE1 && file[5] == 0xF1;
+        }
+
         // Open a fresh PawnIO handle and try to load one blob. On success stores the
         // handle in pawnHandle and sets useMmio; on failure sets MmioError and cleans up.
         static bool TryLoadBlob(byte[] blob) {
             IntPtr h = CreateFile(PAWNIO_DEVICE, GENERIC_RW, FILE_SHARE_RW, IntPtr.Zero,
                                   OPEN_EXISTING, 0, IntPtr.Zero);
             if (h == IntPtr.Zero || h == (IntPtr)(-1)) {
-                MmioError = CreateFileHint(Marshal.GetLastWin32Error());
+                int err = Marshal.GetLastWin32Error();
+                PawnIoMissing = (err == 2 || err == 3);   // ERROR_FILE_NOT_FOUND / ERROR_PATH_NOT_FOUND
+                // Solo el hecho: en un T2 la tarjeta ofrece instalarlo, y PawnIO no pide reiniciar.
+                if (PawnIoMissing)
+                    MmioError = I18n.T("PawnIO is not installed or running (error {0}).", err);
+                else if (err == 5)
+                    MmioError = I18n.T("PawnIO refused access. Run MacBreeze as administrator (error 5).");
+                else
+                    MmioError = I18n.T("PawnIO driver not reachable (CreateFile error {0}).", err);
                 return false;
             }
             uint ret;
@@ -129,11 +148,11 @@ namespace MacBreeze {
             pawnHandle = h;
             useMmio = true;
             MmioError = "";
-            // En un T2 el sondeo previo por puertos (FNum) devuelve ERR_UNREADY y
-            // NoteTransport deja smcUnready = true. La ruta MMIO nunca pasa por
-            // NoteTransport, asi que nada lo volvia a poner a false: la barra de estado
-            // decia "SMC not responding" para siempre y Guard() rechazaba TODO cambio de
-            // ventilador ("change not applied"), aunque las lecturas MMIO funcionaran.
+            // Validate() sondea antes los puertos 0x300/0x304, y en un T2 esa sonda ni
+            // empieza: NoteTransport da el SMC por atascado. La ruta MMIO nunca pasa por
+            // NoteTransport, asi que nada lo desmarcaba y Guard() rechazaba cualquier
+            // cambio de ventilador con "SMC not responding" (#27). Ese estado es del
+            // transporte por puertos, que a partir de aqui ya no se usa.
             smcUnready = false; unreadyStreak = 0; recovered = false;
             return true;
         }
@@ -143,31 +162,18 @@ namespace MacBreeze {
         // STATUS_INVALID_PARAMETER, que sale de un blob malformado o de verify_sig
         // con una firma vacia; no distingue por si solo cual de los dos, asi que no
         // se le dice al usuario que reinstale nada.
-        // Traduce el error de CreateFile sobre \Device\PawnIO a una instruccion concreta.
-        // Antes decia siempre "instala PawnIO desde pawnio.eu", pero el instalador normal
-        // trae la edicion que exige firma y nuestro modulo (sin firmar) no carga en ella:
-        // el usuario lo instalaba y pasaba de err 2 a err 87 sin entender por que.
-        public static string SETUP_HINT { get { return I18n.T("Click “Fix automatically” below (installs PawnIO 2.0.1 unrestricted + test signing), then restart."); } }
-        static string CreateFileHint(int err) {
-            switch (err) {
-                case 2:    // ERROR_FILE_NOT_FOUND: no existe el dispositivo -> driver no instalado/cargado
-                case 3:
-                    return string.Format(I18n.T("PawnIO is not installed or not loaded (CreateFile error {0}). T2 Macs need the UNRESTRICTED edition of PawnIO (2.0.1 or 2.3.0+); the regular installer from pawnio.eu does not load the MacBreeze module."), err) + " " + SETUP_HINT;
-                case 5:    // ERROR_ACCESS_DENIED
-                    return I18n.T("PawnIO refused access (CreateFile error 5). Start MacBreeze as administrator.");
-                default:
-                    return string.Format(I18n.T("PawnIO driver not reachable (CreateFile error {0})."), err) + " " + SETUP_HINT;
-            }
-        }
-
         static string LoadBinaryHint(int err) {
             switch (err) {
                 case 87:   // ERROR_INVALID_PARAMETER
-                    return "err 87 (STATUS_INVALID_PARAMETER — malformed blob, or a signature check on a build without the unsigned-module bypass; PawnIO 2.1.0/2.2.0 'unrestricted' still enforce signatures. " + SETUP_HINT + ")";
+                    return "err 87 (STATUS_INVALID_PARAMETER — AppleT2Smc.bin is damaged or is an old unsigned test build; use the one from the MacBreeze release)";
                 case 50:   // ERROR_NOT_SUPPORTED
                     return "err 50 (STATUS_NOT_SUPPORTED — the module loaded and its own hardware checks declined this machine)";
-                case 1:    // ERROR_INVALID_FUNCTION <- STATUS_UNSUCCESSFUL
-                    return "err 1 (the AMX itself failed to load — wrong or truncated module file)";
+                case 31:   // ERROR_GEN_FAILURE <- STATUS_UNSUCCESSFUL: el AMX no arrancó
+                    return "err 31 (the module could not start in this PawnIO, which is usually too old: update PawnIO from pawnio.eu)";
+                case 1450: // ERROR_NO_SYSTEM_RESOURCES <- STATUS_INSUFFICIENT_RESOURCES
+                    return "err 1450 (the module could not map the SMC window on this Mac)";
+                case 1:    // ERROR_INVALID_FUNCTION <- STATUS_NOT_IMPLEMENTED: este PawnIO no conoce la petición
+                    return "err 1 (this PawnIO doesn't know the request: update PawnIO from pawnio.eu)";
                 default:
                     return "err " + err;
             }
@@ -465,6 +471,22 @@ namespace MacBreeze {
         public static volatile bool RevalidationAllowed = false;
         static string RETRY_NOTE { get { return " " + I18n.T("MacBreeze keeps checking every few seconds and unlocks itself as soon as the SMC answers."); } }
 
+        // Modelos con chip T2 (2018-2020), por el identificador que Boot Camp pone en
+        // SystemProductName. Solo orienta al usuario (p. ej. ofrecer instalar PawnIO): quien
+        // decide si se usa MMIO sigue siendo el propio SMC en Validate().
+        static readonly string[] T2_MODEL_PREFIXES = {
+            "MacBookPro15,", "MacBookPro16,", "MacBookAir8,", "MacBookAir9,",
+            "Macmini8,", "iMac20,", "iMacPro1,", "MacPro7,"
+        };
+        public static bool IsT2Model = false;
+
+        internal static bool IsT2Identifier(string product) {
+            if (string.IsNullOrEmpty(product)) return false;
+            foreach (string prefix in T2_MODEL_PREFIXES)
+                if (product.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
+        }
+
         // Valida que el hardware sea una Mac antes de permitir escribir. Si algo no
         // cuadra, deja la app en SOLO LECTURA (no escribe nada).
         //
@@ -490,6 +512,7 @@ namespace MacBreeze {
             } catch { }
 
             HardwareName = (mfg + " " + prod).Trim();
+            IsT2Model = IsT2Identifier(prod);
 
             // Señal secundaria: el registro a veces confirma "Apple"/"Mac", pero no siempre.
             bool registrySaysApple = mfg.IndexOf("Apple", StringComparison.OrdinalIgnoreCase) >= 0
@@ -506,31 +529,36 @@ namespace MacBreeze {
                 if (double.IsNaN(n) || n < 1 || n > 8) {
                     // T2 Macs (2018-2020): the T2 chip intercepts the legacy I/O-port protocol → NaN.
                     // Fall back to the PawnIO kernel module that reaches the SMC over MMIO.
-                    if (registrySaysApple && !useMmio && TryInitMmio()) {
+                    // Solo en modelos T2 (o si Boot Camp no dice el modelo): ahora que el módulo está
+                    // firmado, cargarlo en un Mac anterior con el SMC atascado lo haría mapear y leer
+                    // 0xFE0B0000 —que ahí no es el SMC— en cada reintento, cada 10 s.
+                    bool t2Candidate = IsT2Model || prod.Trim().Length == 0;
+                    if (registrySaysApple && t2Candidate && !useMmio && TryInitMmio()) {
                         n = ReadNum("FNum");
                     }
                     if (double.IsNaN(n) || n < 1 || n > 8) {
                         WritesAllowed = false;
-                        // No hay que insinuar que al usuario "le falta un archivo": el módulo
-                        // T2 no se distribuye porque todavía no está firmado, así que ir a
-                        // buscarlo es perder el tiempo. Mejor decir la verdad.
+                        // El módulo T2 ya está firmado (PawnIO.Modules 0.2.12) y va en el zip,
+                        // así que basta con el PawnIO normal: decir eso, y el motivo exacto
+                        // del fallo al cargarlo si lo hubo.
                         string t2hint;
                         if (registrySaysApple && useMmio)
-                            t2hint = " " + I18n.T("The T2 module loaded but the SMC does not answer – the register layout may differ on this model.");
-                        else if (registrySaysApple)
-                            // No afirmar que es un T2: esto salta en CUALQUIER Mac cuyo SMC no
-                            // conteste, incluidas las anteriores a 2018 con el SMC atascado, y
-                            // decirle a alguien que su Mac Pro de 2013 "parece un T2" confunde.
-                            // El texto viejo decia que el soporte T2 "aun no estaba listo", pero
-                            // funciona desde 1.9 con PawnIO unrestricted: decir lo que hay que hacer.
-                            t2hint = " " + I18n.T("On T2 Macs (2018–2020) this is expected until PawnIO is set up: the T2 chip blocks direct SMC access, MacBreeze reaches it through PawnIO (unrestricted).")
-                                   + " " + I18n.T("On older Macs the SMC is usually stuck; a restart fixes it.")
+                            t2hint = I18n.T(" The T2 module loaded but the SMC did not answer — the register layout on this model may differ. Please open an issue with your model identifier.");
+                        else if (registrySaysApple && IsT2Model && PawnIoMissing)
+                            // La tarjeta trae justo debajo el botón para instalarlo (o el motivo por el
+                            // que no se puede): aquí no hace falta mandar a nadie a pawnio.eu.
+                            t2hint = I18n.T(" This Mac has a T2 chip, and MacBreeze reaches its SMC through PawnIO, which isn't installed or running yet.");
+                        else if (registrySaysApple && t2Candidate)
+                            t2hint = I18n.T(" On a T2 Mac (2018-2020) the SMC is reached through PawnIO: install it from pawnio.eu and keep AppleT2Smc.bin next to MacBreeze.exe.")
                                    // Sin esto, un fallo al cargar el modulo es indistinguible de
                                    // no haberlo intentado, y el probador no tiene nada que reportar.
-                                   + (MmioError.Length > 0 ? "  [" + I18n.T("T2 module") + ": " + MmioError + "]" : "");
+                                   + (MmioError.Length > 0 ? "  [T2 module: " + MmioError + "]" : "");
+                        else if (registrySaysApple)
+                            // Un Mac anterior al T2 cuyo SMC no contesta: no hablarle de PawnIO.
+                            t2hint = I18n.T(" The SMC stopped answering, usually because another program left it stuck; a restart clears it.");
                         else
                             t2hint = "";
-                        SafetyReason = string.Format(I18n.T("The SMC does not report a valid fan count (value: {0}). Read-only for safety."), double.IsNaN(n) ? "NaN" : n.ToString()) + t2hint + retryNote;
+                        SafetyReason = I18n.T("The SMC does not report a valid fan count (value: {0}). Read-only for safety.", double.IsNaN(n) ? "NaN" : n.ToString()) + t2hint + retryNote;
                         return false;
                     }
                 }
@@ -539,7 +567,7 @@ namespace MacBreeze {
                 if (double.IsNaN(ac) || double.IsNaN(mn) || double.IsNaN(mx) ||
                     mn < 0 || mx <= 0 || mx > 20000 || ac < 0 || ac > 20000) {
                     WritesAllowed = false;
-                    SafetyReason = string.Format(I18n.T("Fan readings are not plausible (actual={0:0}, min={1:0}, max={2:0}). Read-only for safety."), ac, mn, mx) + retryNote;
+                    SafetyReason = I18n.T("Fan readings are not plausible (actual={0:0}, min={1:0}, max={2:0}). Read-only for safety.", ac, mn, mx) + retryNote;
                     return false;
                 }
             }
@@ -550,8 +578,8 @@ namespace MacBreeze {
             WritesAllowed = true;
             string modeStr = useMmio ? " (" + I18n.T("T2 MMIO mode") + ")" : "";
             SafetyReason = registrySaysApple
-                ? string.Format(I18n.T("Apple Mac detected, SMC valid{0}. Control enabled."), modeStr)
-                : string.Format(I18n.T("SMC valid (Apple hardware confirmed by the SMC; registry id '{0}' unknown){1}. Control enabled."), HardwareName == "" ? "-" : HardwareName, modeStr);
+                ? I18n.T("Apple Mac detected, SMC valid{0}. Control enabled.", modeStr)
+                : I18n.T("SMC valid (Apple hardware confirmed by the SMC; registry id '{0}' unknown){1}. Control enabled.", HardwareName == "" ? "-" : HardwareName, modeStr);
             return true;
         }
 

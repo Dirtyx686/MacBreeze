@@ -17,6 +17,10 @@ if not exist "%FW%\csc.exe" (
 set "ROOT=%~dp0"
 if not exist "%ROOT%build" mkdir "%ROOT%build"
 
+REM Fetch the pinned official dependency. Downloads only; nothing is installed.
+powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%tools\fetch-dependencies.ps1"
+if errorlevel 1 exit /b 1
+
 echo MacBreeze wird kompiliert ...
 "%FW%\csc.exe" /noconfig /nologo /target:winexe /platform:x86 ^
   /win32manifest:"%ROOT%src\gui\app.manifest" ^
@@ -30,7 +34,7 @@ echo MacBreeze wird kompiliert ...
   /reference:"%FW%\WPF\PresentationFramework.dll" ^
   /reference:"%FW%\System.Windows.Forms.dll" ^
   /reference:"%FW%\System.Drawing.dll" ^
-  "%ROOT%src\gui\Smc.cs" "%ROOT%src\gui\I18n.cs" "%ROOT%src\gui\I18n.Langs.cs" "%ROOT%src\gui\App.cs" "%ROOT%src\gui\SysMon.cs" "%ROOT%src\gui\TrayPeek.cs" "%ROOT%src\gui\Designs.cs"
+  "%ROOT%src\gui\Smc.cs" "%ROOT%src\gui\I18n.cs" "%ROOT%src\gui\I18n.Langs.cs" "%ROOT%src\gui\App.cs" "%ROOT%src\gui\SysMon.cs" "%ROOT%src\gui\TrayPeek.cs" "%ROOT%src\gui\Designs.cs" "%ROOT%src\gui\PawnIoSetup.cs"
 
 if errorlevel 1 (
   echo.
@@ -69,7 +73,10 @@ if not exist "%ROOT%build\AppleT2Smc.bin" (
   exit /b 1
 )
 
-REM T2 Macs: helper that installs PawnIO 2.0.1 unrestricted + test signing
+REM T2 Macs: signed official installer; installation requires a separate app action.
+copy /y "%ROOT%dist\PawnIO_setup.exe" "%ROOT%build\PawnIO_setup.exe" >nul || exit /b 1
+copy /y "%ROOT%LICENSES\NOTICE-PawnIO-Setup.txt" "%ROOT%build\NOTICE-PawnIO-Setup.txt" >nul || exit /b 1
+REM Compatibility launcher: this only opens the app; no driver/boot changes.
 copy /y "%ROOT%tools\setup-pawnio-t2.ps1" "%ROOT%build\setup-pawnio-t2.ps1" >nul 2>&1
 
 echo.

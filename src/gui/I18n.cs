@@ -38,6 +38,7 @@ namespace MacBreeze {
         /// </summary>
         public static string T(string key) {
             if (key == null) return null;
+            key = key.Replace("RPMac", "MacBreeze");
             var dict = CurrentDict;
             if (dict != null) {
                 string val;

@@ -1,86 +1,70 @@
-<p align="center"><img src="resources/MacBreeze.png" width="88" alt="MacBreeze logo"></p>
+<p align="center"><img src="resources/MacBreeze.png" width="88" alt="MacBreeze"></p>
 
-# MacBreeze 2.1
+# MacBreeze 2.2
 
 [Deutsch](README.md) · [English](README.en.md)
 
-**Fan control and system monitoring for Intel Macs running Windows (Boot Camp).**
+**Fan control and system monitoring for Intel Macs running Windows / Boot Camp.**
 
-MacBreeze combines fan control, temperature monitoring, and a system monitor. Version 2.1 adds **Studio, Cockpit, and Focus**, with a saved accent-color choice. The five classic styles remain available: **eight styles in total**.
+Your MacBreeze design: **Studio, Cockpit or Focus**, plus five classic styles and a saved accent color. Version 2.2 updates the T2 connection and fixes sensor, curve-profile and RPM-input bugs.
 
-[Downloads: setup EXE and portable ZIP](https://github.com/Dirtyx686/MacBreeze/releases/tag/v2.1.0) · [Installation guide (German)](docs/INSTALLATION.md) · [Screenshot gallery](docs/SCREENSHOTS.md) · [Build guide (German)](docs/BUILD.md)
+[Download setup](https://github.com/Dirtyx686/MacBreeze/releases/download/v2.2.0/MacBreeze-2.2-Setup.exe) · [All downloads and checksums](https://github.com/Dirtyx686/MacBreeze/releases/tag/v2.2.0) · [Installation](docs/INSTALLATION.en.md) · [Screenshots](docs/SCREENSHOTS.md)
 
-## New in 2.1
+## New in 2.2
 
-Three additional layouts: **Studio**, **Cockpit**, and **Focus**. Choose an accent preset or enter a custom hex color; the choice is saved, and accent text adjusts for contrast. Existing hardware detection is retained, with an explicit confirmation before T2 driver and test-signing changes.
+- **Signed T2 connection:** The signed SMC module works with regular PawnIO. The new setup needs neither the unrestricted edition nor changes to Windows test-signing or boot-security settings.
+- **Detection and confirmation:** On detected T2 models, missing PawnIO is offered as a separate step, with a Yes/No confirmation before installation. The installer version and hash are pinned. Existing drivers are not automatically removed.
+- **Fixes:** Named sensors show readings in the raw list again, and adding another custom sensor no longer removes previous names. Curve profiles retain a valid sensor even when saved before pressing Apply curve. The tray temperature display no longer stops at 199 °F.
+- **Command line:** Fixed RPM is clamped for each fan. Negative, non-finite and invalid inputs are rejected. Fixed RPM is not applied without a readable fan range.
+- **MacBreeze identity:** Our logo in the app and setup, eight styles and custom colors; setup in German or English.
 
-[Download the setup EXE](https://github.com/Dirtyx686/MacBreeze/releases/download/v2.1.0/MacBreeze-2.1-Setup.exe) · [2.1 verification (German)](docs/VERIFICATION-2.1.md)
+## Interface
 
-The following native UI previews use simulated readings, with no connection to real fan hardware.
+These are native app screenshots **with simulated readings and no hardware connection**.
 
-![Studio — simulated readings](docs/screenshots/v21-studio.png)
-![Cockpit — simulated readings](docs/screenshots/v21-cockpit.png)
-![Focus — simulated readings](docs/screenshots/v21-focus.png)
+![MacBreeze 2.2 Studio – simulated readings](docs/screenshots/v22-studio-en.png)
+![MacBreeze 2.2 Cockpit – simulated readings](docs/screenshots/v22-cockpit-en.png)
+![MacBreeze 2.2 Focus – simulated readings](docs/screenshots/v22-focus-en.png)
 
-The five previous styles remain available. Studio uses left navigation; Cockpit and Focus use top navigation. Navigation position remains configurable for the previous styles.
+**Settings → Look** offers Studio, Cockpit, Focus, Modern dark, Gaming / RGB, macOS light, macOS dark and Minimal. Choose an **Accent color** preset or enter a custom `#RRGGBB` value. Your selection is saved between sessions.
 
-## Features
+![Style and accent-color settings – simulated session](docs/screenshots/v22-settings-en.png)
 
-| Area | Options |
-|---|---|
-| Fans | Auto, Max, fixed RPM, or a temperature curve for each fan; graphical curve editor |
-| Sensors | Grouped temperature readings, raw SMC keys, and custom sensor names |
-| System | CPU, memory, network, system drive, battery, and processes with high CPU usage |
-| Profiles | Save fan settings and select them from the interface or system tray |
-| Display | Three new layouts plus five classic styles (eight total), saved accent color, resizable window, top or left navigation, overlay, and tray information panel |
-| Language | 24 selectable interface languages; missing translations fall back to English |
-| Recording | Log measurements to CSV |
-| Temperature rules | Configurable emergency cooling and optional emergency shutdown |
+## Install or update
 
-These descriptions were checked against the source code and supplied screenshots. The Windows build was verified. This distribution was not tested again on Apple hardware; sensor availability and fan control depend on the model and driver. The temperature rules do not guarantee reliable protection against overheating.
+1. Close a running MacBreeze instance using its tray icon → **Exit**. The window's X may only hide the app.
+2. Run **MacBreeze-2.2-Setup.exe** from [Releases](https://github.com/Dirtyx686/MacBreeze/releases/tag/v2.2.0). Setup installs for your Windows account in `%LOCALAPPDATA%\Programs\MacBreeze`. Profiles, design and colors in `%APPDATA%\MacBreeze` are retained.
+3. Open MacBreeze from the Start menu and review the administrator prompt. Start with **Auto** and check sensors, RPM and driver status.
+4. On a T2 Mac without PawnIO, select **Set up T2 connection** and read the confirmation. The app runs the official regular PawnIO 2.2.0 installer, then checks the connection. It reports if a Windows restart is required.
 
-## Installation and first launch
+Alternatively, extract the complete portable **MacBreeze-2.2-Windows.zip** into a permanent folder. Keep all files together. Setup itself installs no drivers. On first app launch, scheduled tasks and a desktop shortcut are created; startup can be disabled in Settings.
 
-1. Run [**MacBreeze-2.1-Setup.exe**](https://github.com/Dirtyx686/MacBreeze/releases/download/v2.1.0/MacBreeze-2.1-Setup.exe) to install for your Windows account. Alternatively, download **MacBreeze-2.1-Windows.zip** from [Releases](https://github.com/Dirtyx686/MacBreeze/releases/tag/v2.1.0) and extract the entire archive into a permanent folder.
-2. Keep all program files together, including `MacBreeze.exe.config`, `inpout32.dll`, `AppleT2Smc.bin`, `smccore.exe`, and `setup-pawnio-t2.ps1`.
-3. Run `MacBreeze.exe` and approve the administrator prompt.
-4. On its first launch, the app creates a desktop shortcut and scheduled tasks, and enables startup at Windows sign-in. You can disable this under **Settings → Start with Windows**.
-5. Check the sensors, fan speeds, and driver status first. Set custom fan values only after this check.
+**Requirements:** An Intel Mac, Windows / Boot Camp, .NET Framework 4.x with WPF and administrator privileges for hardware access. T2 connectivity needs 64-bit Windows 10 1809 or later, or Windows 11. MacBreeze programs are x86. Support depends on the model and driver; not every T2 Mac is covered. Apple Silicon and arbitrary Windows PCs are not supported fan hardware.
 
-The desktop shortcut uses a scheduled task with elevated privileges; the app still runs as administrator. Closing the window may leave the app running in the system tray. Use the tray icon's context menu to exit completely.
-
-**Requirements:** An Intel Mac running Windows through Boot Camp, .NET Framework 4.x including WPF, and administrator privileges for hardware access. The programs are built for x86. Fan support is not promised for Apple Silicon or arbitrary Windows PCs.
-
-**T2 Macs:** The included setup helper changes Windows test-signing settings and installs PawnIO 2.0.1 unrestricted. This reduces system security restrictions. It may uninstall an existing PawnIO driver and remove cached driver packages before installing the specified version, and a restart is required. Read the [T2 notes (German)](docs/INSTALLATION.md#t2-macs) before running it; the repair action makes system changes. The helper stops if Secure Boot is enabled.
+**Upgrading from 2.1:** Existing drivers and test-signing settings are not automatically removed or reset by the update. Installed PawnIO is not silently replaced. See the [installation guide](docs/INSTALLATION.en.md#upgrading-from-21).
 
 ## Usage
 
-- **Auto:** Let the Mac control the fan. **Max:** Use the maximum speed reported by the SMC. **Manual:** Set and apply a target RPM.
-- **Curve:** Select a sensor, drag points, double-click to add a point, or right-click to remove one; then select **Apply curve**.
-- **Profiles:** Name and save a setting you have checked. A startup profile can be selected separately.
-- **Sensors/System:** Observe readings and system load. Heat-related hints are heuristic estimates, not hardware diagnoses.
-- **Settings:** Adjust the language, visual style, startup behavior, system tray, overlay, and temperature rules.
+| Area | Options |
+|---|---|
+| Fans | Auto, Max, fixed RPM and a graphical temperature-curve editor per fan |
+| Sensors | Temperature groups, raw readings, custom sensor names |
+| System | CPU, memory, network, system drive, battery and processes |
+| Profiles | Save settings, choose a startup profile, switch from the system tray |
+| Display | Eight styles, accent colors, overlay and tray information panel |
+| Language | 24 selectable languages; missing translations fall back to English |
+| Recording | Save measurements to CSV |
 
-Settings and logs are stored in `%APPDATA%\MacBreeze`. Do not add them to the repository or share them in a bug report without checking their contents first.
+Optional temperature rules do not guarantee protection against overheating. Settings and logs may contain private information; review them before sharing a bug report.
 
-## Styles and accent colors
+## Verification and development
 
-**Studio · Cockpit · Focus** are the three new layouts. The five classic styles are Modern dark, Gaming / RGB, macOS light, macOS dark, and Minimal: **eight choices altogether**.
+Windows builds, the installer payload, 78 core checks and 13 native UI simulations were verified. **No new real-Apple-hardware test of fan control or driver installation was performed.** The MacBreeze app and setup are unsigned. The separately bundled official PawnIO installer is unmodified and signed.
 
-Open **Settings → Look** to change the layout. In the **Accent color** section, choose a preset or enter a `#RRGGBB` hex code and apply it. **Design default** restores the layout's default accent. The screenshot below shows the German interface.
+Build with `build.bat`, followed by `powershell -NoProfile -File installer\build-installer.ps1`. If needed, the build downloads the official PawnIO installer pinned by SHA-256; it does not install it.
 
-![Actual MacBreeze 2.1 style and accent-color selection — simulated UI session](docs/screenshots/v21-studio-settings.png)
+[Build guide](docs/BUILD.md) · [Verification](docs/VERIFICATION-2.2.md) · [Changes](CHANGELOG.md) · [Release DE/EN](docs/releases/v2.2.0.md)
 
-The [current gallery](docs/SCREENSHOTS.md) shows the new native layouts. Earlier pictures of the five classic styles are kept separately in the [2.0 screenshot archive](docs/archive/SCREENSHOTS-2.0.md).
+## License
 
-## Development
-
-On Windows, run `build.bat` from the project folder. The script compiles the GUI and command-line program, then copies the required runtime files and licenses into `build\`. Visual Studio is not required; the .NET Framework compiler and WPF libraries must be installed.
-
-Further documentation is currently in German: [build instructions and project structure](docs/BUILD.md), [changes](CHANGELOG.md), and [verification scope for version 2.1](docs/VERIFICATION-2.1.md).
-
-## License and attribution
-
-MacBreeze is a modified version of RPMac by golirt1. The main code is licensed under **GPL-2.0-only**. Copyright and attribution notices are in [NOTICE](NOTICE); the full license text is in [LICENSE](LICENSE).
-
-Individual components have separate terms: **InpOut32 (MIT)** and **AppleT2Smc (LGPL-2.1-or-later)**. Original license texts and sources are listed in [THIRD-PARTY.md](THIRD-PARTY.md). The setup helper downloads the PawnIO driver separately; the driver is not included in the Windows package.
+Main program: **GPL-2.0-only**. Components have their own terms. Complete original copyright and attribution notices are retained in [NOTICE](NOTICE), [LICENSE](LICENSE), [THIRD-PARTY.md](THIRD-PARTY.md) and `LICENSES/`, and ship with the packages.

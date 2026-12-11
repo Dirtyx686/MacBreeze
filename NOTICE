@@ -62,3 +62,18 @@ The original InpOut32 summary above is retained. The authoritative
 upstream MIT notice is included at third_party/InpOut32/LICENSE-MIT.txt:
 Copyright (c) <2003-2015> Phil Gibbons <www.highrez.co.uk>
 Portions Copyright (c) <2000> <logix4u.net>
+
+MACBREEZE 2.2 COMPONENT UPDATE
+
+Hardware/bug-fix changes integrated from RPMac through commit
+38f1c28 (https://github.com/golirt1/RPMAC), Copyright (C) 2026 golirt1.
+Original copyright and license notices above remain applicable.
+
+AppleT2Smc.bin is the signed module from PawnIO.Modules 0.2.12.
+Complete module source and include files are in src/pawnio/.
+The include files retain namazso copyright and 0BSD permission notices.
+
+PawnIO_setup.exe is the official, unmodified installer 2.2.0 by namazso,
+Copyright (c) namazso <admin@namazso.eu>. Proprietary freeware distributed
+separately, not covered by the MacBreeze GPL license. Its notice permits
+unmodified redistribution. See LICENSES/NOTICE-PawnIO-Setup.txt.

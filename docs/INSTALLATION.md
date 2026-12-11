@@ -1,52 +1,42 @@
-# Installation und Nutzung
+# MacBreeze 2.2 installieren oder aktualisieren
 
-## Setup-EXE
+[English](INSTALLATION.en.md)
 
-`MacBreeze-2.1-Setup.exe` installiert für das aktuelle Benutzerkonto nach `%LOCALAPPDATA%\Programs\MacBreeze` und legt einen Startmenüeintrag an. Eine vorhandene MacBreeze-Instanz vorher beenden. Die Setup-EXE installiert keine Treiber und verändert die Startsicherheit nicht. Die App benötigt beim ersten Start weiterhin Administratorrechte.
+## Setup oder portables ZIP
 
-Die App verwendet ihre vorhandene Hardwareerkennung. Wenn der T2-Helfer benötigt wird, wird die Einrichtung in der Oberfläche angeboten. Vor dem Start des Helfers erscheint zusätzlich eine Ja/Nein-Abfrage mit den geplanten Systemänderungen. Eine Hardwareerkennung ist keine Garantie der Kompatibilität jedes Modells.
+Unter [Release v2.2.0](https://github.com/Dirtyx686/MacBreeze/releases/tag/v2.2.0) die Setup-EXE oder das vollständige Windows-ZIP herunterladen. Eine laufende App vorher über das Symbol neben der Uhr → **Beenden** schließen. Das X kann die App nur verstecken.
 
-Die Setup-EXE registriert einen Deinstallationseintrag. Der Deinstaller entfernt die ausgelieferten Programmdateien und den Startmenüeintrag. Einstellungen, geplante Aufgaben, PawnIO und Testsignatur bleiben erhalten; hierfür gelten die nachstehenden Hinweise. `Uninstall.exe` bleibt nach dem Entfernen als letzte Datei und kann anschließend manuell gelöscht werden.
+Das Setup installiert für dein Benutzerkonto nach `%LOCALAPPDATA%\Programs\MacBreeze`, legt einen Startmenüeintrag an und registriert einen Deinstaller. Profile, Design und Farben unter `%APPDATA%\MacBreeze` bleiben erhalten. Das Setup selbst installiert keine Treiber und verändert die Startsicherheit nicht.
 
-## Windows-Paket
+Für portable Nutzung das gesamte ZIP in einen dauerhaften Ordner entpacken. `MacBreeze.exe`, Konfiguration, `smccore.exe`, `inpout32.dll`, `AppleT2Smc.bin`, `PawnIO_setup.exe` und Lizenzdateien zusammenlassen. Keine einzelnen Programmdateien verschiedener Versionen mischen.
 
-Das Paket im [Release v2.1.0](https://github.com/Dirtyx686/MacBreeze/releases/tag/v2.1.0) vollständig entpacken. Das Repository enthält den Quellcode; das Windows-ZIP enthält die fertigen Programme.
+## Erster Start
 
-Alle Laufzeitdateien zusammen in einem dauerhaften Ordner lassen. Die App braucht beim ersten Start Administratorrechte und richtet die Aufgaben `MacBreeze` (Autostart) und `MacBreeze-Start` (erhöhter Start über die Desktop-Verknüpfung) ein. Beim ersten Start wird der Autostart aktiviert. Unter **Einstellungen → Mit Windows starten** lässt er sich ausschalten.
-
-Die Programme sind nicht digital signiert. Die mitgelieferten SHA-256-Prüfsummen erlauben einen Vergleich mit den heruntergeladenen Dateien; sie sind kein Nachweis einer Sicherheitsprüfung durch einen unabhängigen Anbieter.
-
-## Erste Kontrolle
-
-1. Zunächst **Auto** verwenden und Sensoren sowie Drehzahlen prüfen.
-2. Den Treiberstatus am unteren Fensterrand beachten. Im Nur-Lese-Modus keine wirksame Lüfterregelung erwarten.
-3. Keine zweite Lüftersteuerung gleichzeitig verwenden.
-4. Manuelle Werte und Kurven schrittweise einstellen und Temperaturen beobachten.
-
-Nicht jeder Mac stellt dieselben Sensoren bereit. Es gibt in diesem Repository keine unabhängig verifizierte Liste aller unterstützten Modelle.
+1. MacBreeze öffnen und die Administratorabfrage prüfen.
+2. Zunächst **Auto** verwenden. Drehzahlen, Temperaturwerte und Treiberstatus kontrollieren.
+3. Manuelle RPM oder Kurven erst nach dieser Prüfung einstellen. Keine zweite Lüftersteuerung gleichzeitig verwenden.
+4. Beim ersten Start entstehen die Aufgaben `MacBreeze` und `MacBreeze-Start` sowie eine Desktop-Verknüpfung. Autostart ist zunächst aktiv; bei Bedarf **Einstellungen → Mit Windows starten** ausschalten.
 
 ## T2-Macs
 
-Bei T2-Macs verwendet der enthaltene Code das Modul `AppleT2Smc.bin` über PawnIO. Der Quellcode des Moduls liegt unter `src/pawnio/AppleT2Smc.p`.
+Das enthaltene `AppleT2Smc.bin` ist das signierte Modul aus PawnIO.Modules 0.2.12 und verwendet reguläres PawnIO. Die neue Einrichtung benötigt keine unrestricted-Ausgabe und keine Änderungen an Testsignatur oder Startsicherheit.
 
-**Vor „Automatisch reparieren“ beachten:** `setup-pawnio-t2.ps1` aktiviert die Windows-Testsignatur, kann einen vorhandenen PawnIO-Treiber deinstallieren und dessen zwischengespeicherte Treiberpakete entfernen. Anschließend lädt es PawnIO 2.0.1 von einer fest eingetragenen GitHub-Adresse herunter, prüft dessen SHA-256 und installiert die unrestricted-Ausgabe. Ein Neustart ist erforderlich.
+Auf einem erkannten T2-Mac ohne PawnIO **T2-Verbindung einrichten** wählen und die Ja/Nein-Abfrage lesen. MacBreeze prüft den mitgelieferten offiziellen PawnIO-2.2.0-Installer anhand von Größe und SHA-256, startet ihn aus einem geschützten temporären Ordner und prüft anschließend die SMC-Verbindung neu. Ein erforderlicher Neustart wird angezeigt. Vorhandenes PawnIO wird nicht ungefragt entfernt oder ersetzt. Bei einem bereits installierten, aber nicht erreichbaren Treiber gibt es einen Hinweis statt einer automatischen Deinstallation.
 
-Testsignatur und unrestricted-Treiber verringern Sicherheitsbeschränkungen. Bei aktivem Secure Boot bricht das Skript ab. Die Secure-Boot-Einstellung nicht als beiläufigen Installationsschritt verändern; vorher die Auswirkungen für das eigene Gerät prüfen. Die Eignung der Treiberkonfiguration wurde bei dieser Veröffentlichung nicht auf T2-Hardware getestet.
+Die T2-Anbindung erfordert Windows 10 ab 1809 in 64 Bit oder Windows 11. Die Unterstützung bleibt modellabhängig: Eine erkannte T2-Modellkennung garantiert keine passende SMC-Registerbelegung. Beispielsweise kann `LoadBinary err 50` ein nicht unterstütztes Modell anzeigen. Bei Fehlerberichten die Modellkennung angeben.
 
-Der Aufruf über die App startet denselben Helfer mit erhöhten Rechten. Alternativ kann ein Administrator den geprüften Helfer gezielt ausführen:
+## Wechsel von 2.1
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\setup-pawnio-t2.ps1
-```
+Profile, Farben und Design verwenden dasselbe Dateiformat und denselben Einstellungsordner. Der bisherige Reparaturhelfer wird in 2.2 durch einen Kompatibilitätsstarter ersetzt, der lediglich die App öffnet.
 
-Zum Rückgängigmachen der Testsignatur ist laut Helfer `bcdedit /set testsigning off` als Administrator und ein Neustart vorgesehen. Den PawnIO-Treiber bei Bedarf über dessen Installer deinstallieren. Danach kann die T2-Lüftersteuerung nicht mehr verfügbar sein. Zuvor geänderte Startsicherheitseinstellungen müssen gesondert wiederhergestellt werden.
+Hat 2.1 bereits einen unrestricted-Treiber installiert oder die Testsignatur eingeschaltet, macht die Installation von 2.2 dies **nicht automatisch rückgängig**. Das signierte Modul kann auch mit manchen älteren Konfigurationen laden; eine zu alte PawnIO-Version kann ein Update erfordern. Vor Änderungen prüfen, welche anderen Anwendungen PawnIO verwenden. Für Installation und Entfernung des Treibers gilt die offizielle [PawnIO-Dokumentation](https://pawnio.eu). Das MacBreeze-Update ändert weder Secure Boot noch Startoptionen und entfernt keine Treiber.
 
-## Profile, Infobereich und Daten
+## Design, Daten und Entfernen
 
-Lüftereinstellungen lassen sich als Profil speichern. Ein Startprofil kann automatisch angewendet werden. Die App kann beim Schließen des Fensters im Infobereich weiterlaufen; zum vollständigen Beenden dessen Kontextmenü verwenden.
+Unter **Einstellungen → Look** stehen acht Designs. Unter **Akzentfarbe** eine Vorlage oder einen eigenen `#RRGGBB`-Wert wählen. Die Auswahl wird gespeichert. Profile lassen sich auch als Startprofil festlegen.
 
-Profile, Einstellungen und Protokolle liegen in `%APPDATA%\MacBreeze`. Beim ersten Start können vorhandene `.txt`-Einstellungen aus `%APPDATA%\RPMac` übernommen werden. Protokolle können Gerätenamen, Prozesse oder lokale Dateipfade enthalten: vor dem Teilen prüfen.
+Einstellungen und Protokolle unter `%APPDATA%\MacBreeze` können Prozessnamen, Gerätedetails oder lokale Pfade enthalten. Vor dem Teilen prüfen. Die App kann im Infobereich weiterlaufen; dort **Beenden** wählen, um sie vollständig zu schließen.
 
-## Entfernen
+Zum Entfernen zuerst Autostart in der App ausschalten, dann die App beenden und Windows-Einstellungen → Apps → MacBreeze verwenden. Persönliche Einstellungen, geplante Aufgaben und PawnIO bleiben erhalten. Nicht mehr benötigte Aufgaben können über die Windows-Aufgabenplanung entfernt werden. `Uninstall.exe` kann nach dem Schließen manuell gelöscht werden.
 
-Autostart in der App ausschalten und die App über das Symbol im Infobereich beenden. Danach Programmordner und Desktop-Verknüpfung entfernen. Die verbleibende Aufgabe `MacBreeze-Start` kann in der Windows-Aufgabenplanung entfernt werden; auch `MacBreeze` auf einen verbleibenden Autostarteintrag prüfen. Persönliche Einstellungen in `%APPDATA%\MacBreeze` nur löschen, wenn sie nicht mehr gebraucht werden. PawnIO und Testsignatur werden durch das Entfernen des Programmordners nicht zurückgesetzt.
+MacBreeze-App und Setup sind nicht codesigniert. Die SHA-256-Prüfsummen identifizieren die Release-Dateien; sie sind keine unabhängige Sicherheitszertifizierung. Der mitgelieferte offizielle PawnIO-Installer ist unverändert und signiert. Für 2.2 wurde kein neuer Lüfter- oder Treiberinstallationstest an echter Apple-Hardware ausgeführt.

@@ -22,3 +22,6 @@ jobs:
       - name: Setup bauen und eingebettetes Paket prüfen
         shell: powershell
         run: .\installer\build-installer.ps1
+      - name: Kern- und Oberflächenregressionen ohne Hardware prüfen
+        shell: powershell
+        run: python tests/verify_update.py

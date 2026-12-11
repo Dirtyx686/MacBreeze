@@ -17,8 +17,8 @@ using System.Windows.Shapes;
 using System.Windows.Interop;
 using System.Runtime.InteropServices;
 
-[assembly: System.Reflection.AssemblyVersion("2.1.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("2.1.0.0")]
+[assembly: System.Reflection.AssemblyVersion("2.2.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("2.2.0.0")]
 namespace MacBreeze {
 
     public partial class MainWindow : Window {
@@ -40,7 +40,7 @@ namespace MacBreeze {
         internal static readonly SolidColorBrush WARN   = (SolidColorBrush)B("#FFB340"); // ámbar: temperatura alta / read-only
         internal static readonly SolidColorBrush GOOD   = (SolidColorBrush)B("#34C759"); // verde: todo bien
 
-        const string VERSION = "2.1";
+        const string VERSION = "2.2";
 
         static void SetC(SolidColorBrush b, string hex) { b.Color = (Color)ColorConverter.ConvertFromString(hex); }
         static bool IsDark(string t) { return Look.Norm(t) != "macos" && Look.Norm(t) != "studio" && Look.Norm(t) != "focus"; }
@@ -153,7 +153,7 @@ namespace MacBreeze {
             var list = new List<string[]>(CURATED);
             foreach (var kv in Settings.CustomSensors) {
                 bool known = false;
-                foreach (var c in SENSORS) if (c[0] == kv.Key) { known = true; break; }
+                foreach (var c in CURATED) if (c[0] == kv.Key) { known = true; break; }
                 if (!known) list.Add(new[] { kv.Key, kv.Value });
             }
             SENSORS = list.ToArray();
@@ -347,6 +347,11 @@ namespace MacBreeze {
         volatile bool running = true;
         TextBlock warnText;                // texto de la tarjeta "solo lectura": se refresca en cada reintento
         bool relaunching = false;          // ya se pidio relanzar tras recuperar el SMC
+        volatile bool revalidateNow = false;
+        volatile bool pawnIoBusy = false;
+        UIElement pawnIoOffer;
+        TextBlock pawnIoInfo;
+        bool pawnIoInstalled = false;
         const int REVALIDATE_MS = 10000;   // cada cuanto reintentar Validate() mientras estamos en solo lectura
         const double BAR_W = 505;   // ancho de la barra de RPM (columna de ventiladores)
         ComboBox trayModeCombo;     // "Show in tray" dropdown
@@ -468,27 +473,9 @@ namespace MacBreeze {
                 warn.Children.Add(new TextBlock { Text = I18n.T("⚠  Read-only mode"), FontSize = 14, FontWeight = FontWeights.Bold, Foreground = WARN });
                 warnText = new TextBlock { Text = Smc.SafetyReason, Foreground = TXT, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
                 warn.Children.Add(warnText);
-                // T2 sin PawnIO utilizable: ofrecer la reparacion automatica en vez de
-                // dejar al usuario con un texto. Solo si el script viaja junto al exe.
-                string fixScript = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(
-                    System.Reflection.Assembly.GetExecutingAssembly().Location), "setup-pawnio-t2.ps1");
-                if (Smc.MmioError.Length > 0 && System.IO.File.Exists(fixScript)) {
-                    var fix = Chip(I18n.T("Fix automatically (install PawnIO for T2)"), ACCENT, ACCENT_TEXT, delegate {
-                        string question = Settings.Language == "de" ? "T2-Treiber einrichten?\n\nDer Helfer installiert PawnIO 2.0.1 unrestricted, kann vorhandene PawnIO-Treiber entfernen und aktiviert die Windows-Testsignatur. Das senkt Sicherheitsbeschränkungen. Anschließend ist ein Neustart erforderlich.\n\nJetzt fortfahren?" : "Set up the T2 driver?\n\nThe helper installs PawnIO 2.0.1 unrestricted, may remove existing PawnIO drivers and enables Windows test signing. This reduces security restrictions. A restart is required.\n\nContinue?";
-                        if (MessageBox.Show(this, question, "MacBreeze 2.1", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
-                        try {
-                            // RPMac es x86: "powershell.exe" seria el de SysWOW64, sin bcdedit ni pnputil.
-                            string ps = System.IO.Path.Combine(Environment.GetEnvironmentVariable("windir"), @"Sysnative\WindowsPowerShell\v1.0\powershell.exe");
-                            if (!System.IO.File.Exists(ps)) ps = "powershell.exe";
-                            var psi = new System.Diagnostics.ProcessStartInfo(ps,
-                                "-NoProfile -ExecutionPolicy Bypass -File \"" + fixScript + "\"") {
-                                UseShellExecute = true, Verb = "runas" };
-                            System.Diagnostics.Process.Start(psi);
-                        } catch (Exception ex) { App.LogError("PawnIOSetup", ex); }
-                    });
-                    fix.HorizontalAlignment = HorizontalAlignment.Left;
-                    fix.Margin = new Thickness(0, 10, 0, 0);
-                    warn.Children.Add(fix);
+                if (Smc.IsT2Model && Smc.PawnIoMissing) {
+                    var offer = BuildPawnIoOffer();
+                    if (offer != null) warn.Children.Add(offer);
                 }
                 stack.Children.Add(Card(warn));
             }
@@ -531,6 +518,67 @@ namespace MacBreeze {
             };
             Closing += delegate { if (!App.ShotMode) SaveBounds_(); };
             Closed += delegate { running = false; try { if (smTimer != null) smTimer.Dispose(); } catch { } try { Microsoft.Win32.SystemEvents.PowerModeChanged -= OnPowerChange; } catch { } };
+        }
+
+        UIElement BuildPawnIoOffer() {
+            var col = new StackPanel { Margin = new Thickness(0, 12, 0, 0) };
+            pawnIoInfo = new TextBlock { Foreground = SUB, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) };
+            col.Children.Add(pawnIoInfo);
+            pawnIoOffer = col;
+            if (PawnIoSetup.IsInstalled()) {
+                pawnIoInfo.Text = I18n.T("PawnIO is already installed. Restart Windows if the T2 connection is unavailable. MacBreeze does not remove existing drivers.");
+                return col;
+            }
+            if (!PawnIoSetup.WindowsSupported()) {
+                pawnIoInfo.Text = I18n.T("The T2 connection requires 64-bit Windows 10 1809 or later and the regular PawnIO driver.");
+                return col;
+            }
+            if (!PawnIoSetup.Available) {
+                pawnIoInfo.Text = I18n.T("Install the regular PawnIO driver from pawnio.eu, then reopen MacBreeze.");
+                return col;
+            }
+            pawnIoInfo.Text = I18n.T("T2 detected. Install the regular, signed PawnIO driver to connect MacBreeze. The supplied SMC module is signed. No test-signing or boot-security changes are needed for this connection.");
+            Border button = null;
+            button = Chip(I18n.T("Set up T2 connection"), ACCENT, ACCENT_TEXT, delegate {
+                if (pawnIoBusy || pawnIoInstalled) return;
+                if (MessageBox.Show(this,
+                    I18n.T("Install the official PawnIO 2.2.0 driver? MacBreeze checks the installer before running it. Existing drivers are not removed and Windows boot-security settings are not changed."),
+                    "MacBreeze 2.2", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+                pawnIoBusy = true;
+                button.Visibility = Visibility.Collapsed;
+                pawnIoInfo.Text = I18n.T("Installing PawnIO...");
+                new Thread(delegate () {
+                    string error;
+                    var result = PawnIoSetup.Run(out error);
+                    try {
+                        Dispatcher.BeginInvoke((Action)delegate {
+                            if (result == PawnIoSetup.Outcome.Installed) {
+                                pawnIoInstalled = true;
+                                pawnIoInfo.Text = I18n.T("PawnIO installed. Checking the T2 connection...");
+                                revalidateNow = true;
+                            } else if (result == PawnIoSetup.Outcome.InstalledRestart) {
+                                pawnIoInstalled = true;
+                                pawnIoInfo.Text = I18n.T("PawnIO installed. Restart Windows, then open MacBreeze.");
+                            } else if (result == PawnIoSetup.Outcome.StillRunning) {
+                                pawnIoInfo.Text = error;
+                            } else {
+                                button.Visibility = Visibility.Visible;
+                                pawnIoInfo.Text = I18n.T("PawnIO setup failed: ") + error;
+                            }
+                            pawnIoBusy = false;
+                        });
+                    } catch { pawnIoBusy = false; }
+                }) { IsBackground = true }.Start();
+            });
+            button.HorizontalAlignment = HorizontalAlignment.Left;
+            col.Children.Add(button);
+            return col;
+        }
+
+        void UpdatePawnIoOffer() {
+            if (pawnIoOffer == null) return;
+            if (!Smc.PawnIoMissing) { pawnIoOffer.Visibility = Visibility.Collapsed; return; }
+            if (pawnIoInstalled) pawnIoInfo.Text = I18n.T("PawnIO installed. Restart Windows, then open MacBreeze.");
         }
 
         Border Card(UIElement content) {
@@ -1287,7 +1335,7 @@ namespace MacBreeze {
                     if (launched) {
                         status.Text = I18n.T("EMERGENCY SHUTDOWN — ") + reason + I18n.T(". Run  shutdown /a  to cancel.");
                         if (tray != null) {
-                            tray.BalloonTipTitle = I18n.T("RPMac is shutting this PC down");
+                            tray.BalloonTipTitle = I18n.T("MacBreeze is shutting this PC down");
                             tray.BalloonTipText = reason + I18n.T("\r\nRun  shutdown /a  to cancel.");
                             tray.BalloonTipIcon = System.Windows.Forms.ToolTipIcon.Warning;
                             try { tray.ShowBalloonTip(30000); } catch { }
@@ -1804,7 +1852,7 @@ namespace MacBreeze {
             // Lista cruda (todas las claves T* que responden), bajo demanda
             var rawCol = new StackPanel();
             rawCol.Children.Add(SectionLabel(I18n.T("All sensors (raw)"), 0));
-            rawCol.Children.Add(new TextBlock { Text = I18n.T("Every temperature key the SMC reports, including ones RPMac can't name."), Foreground = SUB, FontSize = 11.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) });
+            rawCol.Children.Add(new TextBlock { Text = I18n.T("Every temperature key the SMC reports, including ones MacBreeze can't name."), Foreground = SUB, FontSize = 11.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) });
             var toggle = Chip(I18n.T("Show all sensors (raw)"), CHIP, TXT, delegate { ToggleAll(); });
             toggle.HorizontalAlignment = HorizontalAlignment.Left;
             rawCol.Children.Add(toggle);
@@ -1828,7 +1876,7 @@ namespace MacBreeze {
             var col = new StackPanel();
             col.Children.Add(SectionLabel(I18n.T("Name a sensor of your own"), 0));
             col.Children.Add(new TextBlock {
-                Text = I18n.T("Some Macs expose sensors RPMac doesn't have a name for. Give one a name and it becomes a normal sensor: usable in curves, \"Highest temp\", the overlay, the tray and the CSV."),
+                Text = I18n.T("Some Macs expose sensors MacBreeze doesn't have a name for. Give one a name and it becomes a normal sensor: usable in curves, \"Highest temp\", the overlay, the tray and the CSV."),
                 Foreground = SUB, FontSize = 11.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10)
             });
 
@@ -1895,7 +1943,7 @@ namespace MacBreeze {
             string name = (customNameBox.Text ?? "").Trim();
             if (name.Length == 0) { status.Text = I18n.T("Give the sensor a name first."); return; }
             double v = Smc.ReadTemp(key);
-            if (double.IsNaN(v)) { status.Text = key.Trim() + I18n.T(" isn't reading a temperature right now."); return; }
+            if (double.IsNaN(v) || v < 5 || v > 120) { status.Text = key.Trim() + I18n.T(" isn't reading a temperature right now."); return; }
             Settings.CustomSensors[key] = name;
             Settings.Save();
             customNameBox.Text = "";
@@ -1973,7 +2021,7 @@ namespace MacBreeze {
             // Enumerar todo el espacio de claves del SMC es lento, así que se hace una sola
             // vez y se guarda: al rehacer la página (al nombrar un sensor) se reutiliza.
             if (rawKeys.Count > 0) {
-                foreach (var k in rawKeys) allPanel.Children.Add(TempRow(k, Smc.TempName(k), allLabels, 200));
+                foreach (var k in rawKeys) allPanel.Children.Add(TempRow(Smc.TempName(k), k, allLabels, 200));
                 FillCustomKeyCombo();
                 return;
             }
@@ -1983,7 +2031,7 @@ namespace MacBreeze {
                 Dispatcher.Invoke((Action)delegate {
                     allPanel.Children.Clear();
                     rawKeys.Clear();
-                    foreach (var k in keys) { rawKeys.Add(k); allPanel.Children.Add(TempRow(k, Smc.TempName(k), allLabels, 200));
+                    foreach (var k in keys) { rawKeys.Add(k); allPanel.Children.Add(TempRow(Smc.TempName(k), k, allLabels, 200));
                     }
                     FillCustomKeyCombo();
                 });
@@ -2292,7 +2340,7 @@ namespace MacBreeze {
             col.Children.Add(argsRow);
 
             col.Children.Add(new TextBlock {
-                Text = I18n.T("/s shuts down, /f forces programs to close, /t 30 waits 30 seconds first. During that wait you can still cancel it from a command prompt with  shutdown /a . Every shutdown RPMac starts is written to shutdown.log next to the CSV, so you can see why it happened."),
+                Text = I18n.T("/s shuts down, /f forces programs to close, /t 30 waits 30 seconds first. During that wait you can still cancel it from a command prompt with  shutdown /a . Every shutdown MacBreeze starts is written to shutdown.log next to the CSV, so you can see why it happened."),
                 Foreground = SUB, FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0)
             });
 
@@ -2377,7 +2425,7 @@ namespace MacBreeze {
             BuildAboutCard(parent);
         }
 
-        // Über MacBreeze: Version, Lizenz und Herkunft (die GPL-2.0 verlangt den Hinweis).
+        // MacBreeze product identity. Original notices remain in the bundled license files.
         void BuildAboutCard(Panel parent) {
             var col = new StackPanel();
             var top = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
@@ -2389,8 +2437,7 @@ namespace MacBreeze {
             top.Children.Add(t);
             col.Children.Add(top);
             col.Children.Add(new TextBlock {
-                // {0} = "RPMac" erst nach der Übersetzung einsetzen (I18n.T ersetzt RPMac sonst durch MacBreeze)
-                Text = string.Format(I18n.T("Based on {0} by golirino (github.com/golirt1/RPMAC). Like {0}, MacBreeze is licensed under the GNU GPL 2.0: you may use, change and share it freely as long as the source code and this notice stay with it. Includes InpOut32 and the PawnIO module for T2 Macs (licenses: see LICENSE and NOTICE)."), "RPMac"),
+                Text = I18n.T("MacBreeze - fan control, system monitoring and your choice of design. Free software under GPL-2.0-only. Component licenses and original copyright notices are included in LICENSE, NOTICE and THIRD-PARTY.md."),
                 FontSize = 11, Foreground = SUB, TextWrapping = TextWrapping.Wrap });
             parent.Children.Add(Card(col));
         }
@@ -2640,7 +2687,7 @@ namespace MacBreeze {
 
                         // Clamp to displayable range
                         if (temp < 0) temp = 0;
-                        if (temp > 199) temp = 199;
+                        if (temp > 999) temp = 999;
                         string digits = temp.ToString();
 
                         using (var br = new System.Drawing.SolidBrush(TrayDigitColor(Look.Norm(Settings.Theme)))) {
@@ -2810,7 +2857,7 @@ namespace MacBreeze {
                         if (tmax > tmin) pts = new List<CurvePt> { new CurvePt(tmin, rmin), new CurvePt(tmax, rmax) };
                     }
                     if (pts == null) return;
-                    f.CurveSensorKey = s[2];
+                    f.CurveSensorKey = string.IsNullOrEmpty(s[2]) ? HIGHEST_SENSOR : s[2];
                     f.Pts = pts; f.SyncFlat();
                     RenderCurve(f);
                     foreach (var obj in f.CurveSensor.Items) {
@@ -2828,7 +2875,15 @@ namespace MacBreeze {
             switch (f.CurMode) {
                 case "max":    return new[] { "max", "0" };
                 case "manual": return new[] { "manual", ((int)f.Slider.Value).ToString() };
-                case "curve":  return new[] { "curve", "0", f.CurveSensorKey ?? "", PointsToText(f) };
+                case "curve": {
+                    string key = f.CurveSensorKey;
+                    if (string.IsNullOrEmpty(key)) {
+                        var selected = f.CurveSensor == null ? null : f.CurveSensor.SelectedItem as ComboBoxItem;
+                        key = selected == null ? null : selected.Tag as string;
+                        if (string.IsNullOrEmpty(key)) key = HIGHEST_SENSOR;
+                    }
+                    return new[] { "curve", "0", key, PointsToText(f) };
+                }
                 default:       return new[] { "auto", "0" };
             }
         }
@@ -2875,7 +2930,7 @@ namespace MacBreeze {
             var rowStart = new DockPanel { LastChildFill = true, Margin = new Thickness(0, 14, 0, 0) };
             var labelsStart = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             labelsStart.Children.Add(new TextBlock { Text = I18n.T("Apply on startup"), Foreground = TXT, FontSize = 13, FontWeight = FontWeights.SemiBold });
-            labelsStart.Children.Add(new TextBlock { Text = I18n.T("Preset applied when RPMac launches. None restores the last-used settings."), Foreground = SUB, FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 10, 0) });
+            labelsStart.Children.Add(new TextBlock { Text = I18n.T("Preset applied when MacBreeze launches. None restores the last-used settings."), Foreground = SUB, FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 10, 0) });
             startupPresetCombo = new ComboBox { Width = 150, VerticalAlignment = VerticalAlignment.Center };
             startupPresetCombo.SelectionChanged += delegate {
                 if (fillingStartupCombo) return;
@@ -3095,14 +3150,16 @@ namespace MacBreeze {
                         // dejo atascado, o aun estaba despertando): seguir sondeando en vez de
                         // quedarnos asi hasta reiniciar la app. Es la misma comprobacion de
                         // seguridad de siempre; solo se repite, y solo en un Mac (ver RevalidationAllowed).
-                        if (!Smc.WritesAllowed && Smc.RevalidationAllowed && !relaunching && sinceValidate.ElapsedMilliseconds >= REVALIDATE_MS) {
+                        if (!Smc.WritesAllowed && Smc.RevalidationAllowed && !relaunching && !pawnIoBusy
+                            && (revalidateNow || sinceValidate.ElapsedMilliseconds >= REVALIDATE_MS)) {
+                            revalidateNow = false;
                             sinceValidate.Restart();
                             bool ok = false;
                             try { ok = Smc.Validate(); } catch (Exception ex) { App.LogError("Revalidate", ex); }
                             if (ok) RelaunchAfterRecovery();
                             else {
                                 string why = Smc.SafetyReason;
-                                Dispatcher.BeginInvoke((Action)delegate { if (warnText != null) warnText.Text = why; });
+                                Dispatcher.BeginInvoke((Action)delegate { if (warnText != null) warnText.Text = why; UpdatePawnIoOffer(); });
                             }
                         }
                         // Un SMC ya validado que se atasco y volvio: puede haber perdido el modo
@@ -3191,7 +3248,7 @@ namespace MacBreeze {
                                 }
                                 // El rango min-max ya está en la cabecera de la tarjeta
                                 f.Info.Text = string.Format(I18n.T("Target {0:0} RPM · {1}"),
-                                    fi.Target, fi.Forced ? I18n.T("controlled by RPMac") : I18n.T("controlled by the Mac"));
+                                    fi.Target, fi.Forced ? I18n.T("controlled by MacBreeze") : I18n.T("controlled by the Mac"));
                                 UpdateCurveLive(f);
                             }
                             UpdateTemps(curated, curatedLabels);
@@ -3748,7 +3805,7 @@ namespace MacBreeze {
                     "  </Settings>\r\n" +
                     "  <Actions Context=\"Author\"><Exec><Command>" + System.Security.SecurityElement.Escape(exe) + "</Command></Exec></Actions>\r\n" +
                     "</Task>";
-                string tmp = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "RPMac_task.xml");
+                string tmp = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "MacBreeze_task.xml");
                 System.IO.File.WriteAllText(tmp, xml, System.Text.Encoding.Unicode); // schtasks expects UTF-16
                 int r = Run("/create /tn \"" + task + "\" /xml \"" + tmp + "\" /f");
                 try { System.IO.File.Delete(tmp); } catch { }

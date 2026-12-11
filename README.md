@@ -1,90 +1,70 @@
-<p align="center"><img src="resources/MacBreeze.png" width="88" alt="MacBreeze-Logo"></p>
+<p align="center"><img src="resources/MacBreeze.png" width="88" alt="MacBreeze"></p>
 
-# MacBreeze 2.1
+# MacBreeze 2.2
 
 [Deutsch](README.md) · [English](README.en.md)
 
-**Lüftersteuerung und Systemmonitor für Intel-Macs unter Windows (Boot Camp).**
+**Lüftersteuerung und Systemmonitor für Intel-Macs unter Windows / Boot Camp.**
 
-MacBreeze verbindet Lüftersteuerung, Temperaturanzeigen und einen Systemmonitor. Version 2.1 ergänzt **Studio, Cockpit und Fokus** mit gespeicherter Akzentfarbe. Die fünf klassischen Looks bleiben verfügbar: **acht Looks insgesamt**.
+Dein MacBreeze-Design: **Studio, Cockpit oder Fokus**, dazu fünf klassische Looks und eine gespeicherte Akzentfarbe. Version 2.2 aktualisiert die T2-Anbindung und behebt Fehler bei Sensoren, Kurvenprofilen und Drehzahlwerten.
 
-[Downloads: Setup-EXE und portables ZIP](https://github.com/Dirtyx686/MacBreeze/releases/tag/v2.1.0) · [Installationsanleitung](docs/INSTALLATION.md) · [Screenshot-Galerie](docs/SCREENSHOTS.md) · [Selbst bauen](docs/BUILD.md)
+[Setup herunterladen](https://github.com/Dirtyx686/MacBreeze/releases/download/v2.2.0/MacBreeze-2.2-Setup.exe) · [Alle Downloads und Prüfsummen](https://github.com/Dirtyx686/MacBreeze/releases/tag/v2.2.0) · [Installation](docs/INSTALLATION.md) · [Bilder](docs/SCREENSHOTS.md)
 
-## Neu in 2.1
+## Neu in 2.2
 
-- **Studio:** breite Navigation und anpassbare Lüfterkarten.
-- **Cockpit:** dunkle Instrumentenansicht mit seitlichen RPM-Anzeigen.
-- **Fokus:** kompakte Zweispalten-Steuerung mit zentrierter Drehzahl.
-- **Akzentfarbe:** sechs Vorschläge oder eigener Hexcode; wird gespeichert. Die Schrift auf Akzentflächen passt sich der Helligkeit an.
-- **T2-Einrichtung:** vorhandene Hardwareerkennung, zusätzliche Ja/Nein-Abfrage vor Treiber- und Testsignaturänderungen.
+- **Signierte T2-Anbindung:** Das signierte SMC-Modul arbeitet mit regulärem PawnIO. Die neue Einrichtung benötigt weder die unrestricted-Ausgabe noch Änderungen an Windows-Testsignatur oder Startsicherheit.
+- **Erkennung und Abfrage:** Auf erkannten T2-Modellen wird fehlendes PawnIO separat angeboten. Vor der Installation erscheint eine Ja/Nein-Abfrage. Installer-Datei und Prüfsumme sind festgelegt; vorhandene Treiber werden nicht automatisch entfernt.
+- **Fehlerkorrekturen:** Benannte Sensoren zeigen in der Rohansicht wieder Werte; mehrere eigene Sensornamen bleiben erhalten. Kurvenprofile behalten einen gültigen Sensor, auch wenn sie vor „Kurve anwenden“ gespeichert wurden. Die Tray-Anzeige endet in Fahrenheit nicht mehr bei 199 °F.
+- **Kommandozeile:** Feste Drehzahlen werden je Lüfter begrenzt. Negative, nicht endliche und ungültige Eingaben werden abgewiesen; ohne lesbaren Bereich wird keine feste Drehzahl angewendet.
+- **Unser Auftritt:** MacBreeze-Logo in App und Setup, acht Designs und eigene Farben; Setup auf Deutsch oder Englisch.
 
-[Setup-EXE herunterladen](https://github.com/Dirtyx686/MacBreeze/releases/download/v2.1.0/MacBreeze-2.1-Setup.exe) · [Prüfung für 2.1](docs/VERIFICATION-2.1.md)
+## Oberfläche
 
-### Neue Oberflächen – UI-Vorschau mit simulierten Werten
+Die Bilder zeigen die native App **mit simulierten Messwerten, ohne Hardwareverbindung**.
 
-![Studio – simulierte Messwerte](docs/screenshots/v21-studio.png)
-![Cockpit – simulierte Messwerte](docs/screenshots/v21-cockpit.png)
-![Fokus – simulierte Messwerte](docs/screenshots/v21-focus.png)
+![MacBreeze 2.2 Studio – simulierte Werte](docs/screenshots/v22-studio-de.png)
+![MacBreeze 2.2 Cockpit – simulierte Werte](docs/screenshots/v22-cockpit-de.png)
+![MacBreeze 2.2 Fokus – simulierte Werte](docs/screenshots/v22-focus-de.png)
 
-Die bisherigen fünf Looks bleiben zusätzlich verfügbar. Studio verwendet die Navigation links, Cockpit und Fokus oben; für die bisherigen Looks bleibt die Position frei wählbar.
+**Einstellungen → Look** bietet Studio, Cockpit, Fokus, Modern dunkel, Gaming / RGB, macOS hell, macOS dunkel und Minimal. Unter **Akzentfarbe** eine Vorlage oder einen eigenen `#RRGGBB`-Wert wählen. Die Wahl bleibt nach dem Neustart erhalten.
 
-## Funktionen
+![Design- und Farbauswahl – simulierte Sitzung](docs/screenshots/v22-settings-de.png)
+
+## Installation oder Update
+
+1. Eine laufende MacBreeze-Version über ihr Symbol neben der Uhr → **Beenden** schließen. Das Fenster-X kann die App nur verstecken.
+2. **MacBreeze-2.2-Setup.exe** aus [Releases](https://github.com/Dirtyx686/MacBreeze/releases/tag/v2.2.0) starten. Das Setup installiert im aktuellen Benutzerkonto nach `%LOCALAPPDATA%\Programs\MacBreeze`. Profile, Design und Farben in `%APPDATA%\MacBreeze` bleiben erhalten.
+3. MacBreeze aus dem Startmenü öffnen und die Administratorabfrage prüfen. Zunächst **Auto**, Sensorwerte, Drehzahlen und Treiberstatus kontrollieren.
+4. Bei einem T2-Mac ohne PawnIO: **T2-Verbindung einrichten** wählen und die Abfrage lesen. Die App startet dann den offiziellen regulären PawnIO-2.2.0-Installer und prüft anschließend die Verbindung. Falls ein Neustart erforderlich ist, wird das angezeigt.
+
+Alternativ das portable **MacBreeze-2.2-Windows.zip** vollständig in einen dauerhaften Ordner entpacken. Alle Dateien zusammenlassen. Das Setup selbst installiert keine Treiber. Beim ersten App-Start werden geplante Aufgaben und eine Desktop-Verknüpfung angelegt; Autostart lässt sich in den Einstellungen abschalten.
+
+**Voraussetzungen:** Intel-Mac, Windows / Boot Camp, .NET Framework 4.x mit WPF und Administratorrechte für den Hardwarezugriff. Für die T2-Verbindung: Windows 10 ab 1809 in 64 Bit oder Windows 11. Die MacBreeze-Programme sind x86. Die Unterstützung hängt von Modell und Treiber ab; nicht jeder T2-Mac ist abgedeckt. Apple Silicon und beliebige Windows-PCs sind nicht als Lüfter-Hardware unterstützt.
+
+**Hinweis beim Wechsel von 2.1:** Bereits eingerichtete Treiber und Testsignatur werden vom Update nicht automatisch entfernt oder zurückgesetzt. Ein vorhandener PawnIO-Treiber wird nicht ungefragt ersetzt. Details stehen in der [Installationsanleitung](docs/INSTALLATION.md#wechsel-von-21).
+
+## Nutzung
 
 | Bereich | Möglichkeiten |
 |---|---|
-| Lüfter | Pro Lüfter Auto, Max, feste Drehzahl oder temperaturabhängige Kurve; grafischer Kurveneditor |
-| Sensoren | Temperaturanzeigen nach Gruppen, rohe SMC-Schlüssel und eigene Sensornamen |
-| System | CPU, Arbeitsspeicher, Netzwerk, Systemlaufwerk, Akku und Prozesse mit hoher CPU-Last |
-| Profile | Lüftereinstellungen speichern und über die Oberfläche oder den Infobereich auswählen |
-| Anzeige | Drei neue Designs plus fünf klassische Looks (acht insgesamt), gespeicherte Akzentfarbe, veränderbare Fenstergröße, Menüleiste oben oder links, Overlay und Kurzinfo |
-| Sprache | 24 auswählbare Oberflächensprachen; fehlende Übersetzungen fallen auf Englisch zurück |
-| Aufzeichnung | Messwerte als CSV protokollieren |
-| Temperaturregeln | Einstellbare Notkühlung und optionale Notabschaltung |
+| Lüfter | Auto, Max, feste Drehzahl und grafischer Kurveneditor pro Lüfter |
+| Sensoren | Temperaturgruppen, Rohwerte, eigene Sensornamen |
+| System | CPU, Arbeitsspeicher, Netzwerk, Systemlaufwerk, Akku und Prozesse |
+| Profile | Einstellungen speichern, Startprofil festlegen, im Infobereich wechseln |
+| Anzeige | Acht Designs, Akzentfarbe, Overlay und Kurzinfo im Infobereich |
+| Sprache | 24 auswählbare Sprachen; fehlende Übersetzungen fallen auf Englisch zurück |
+| Aufzeichnung | Messwerte als CSV speichern |
 
-Diese Angaben wurden mit Quellcode und bereitgestellten Screenshots abgeglichen. Der Windows-Build wurde geprüft. Ein neuer Funktionstest an Apple-Hardware war nicht Teil dieser Bereitstellung; die Verfügbarkeit von Sensoren und Lüftersteuerung hängt von Modell und Treiber ab. Die Temperaturregeln sind keine Zusage eines zuverlässigen Überhitzungsschutzes.
+Die optionalen Temperaturregeln sind kein garantierter Überhitzungsschutz. Einstellungen und Protokolle können private Daten enthalten und gehören nicht ungeprüft in Fehlerberichte.
 
-## Installation und erster Start
+## Prüfung und Entwicklung
 
-1. [**MacBreeze-2.1-Setup.exe**](https://github.com/Dirtyx686/MacBreeze/releases/download/v2.1.0/MacBreeze-2.1-Setup.exe) für die Installation im eigenen Windows-Benutzerkonto starten. Alternativ unter [Releases](https://github.com/Dirtyx686/MacBreeze/releases/tag/v2.1.0) das portable Paket **MacBreeze-2.1-Windows.zip** herunterladen und vollständig in einen dauerhaften Ordner entpacken.
-2. Alle Programmdateien zusammenlassen, einschließlich `MacBreeze.exe.config`, `inpout32.dll`, `AppleT2Smc.bin`, `smccore.exe` und `setup-pawnio-t2.ps1`.
-3. `MacBreeze.exe` starten und die Administratorabfrage bestätigen.
-4. Beim ersten Start legt die App eine Desktop-Verknüpfung sowie geplante Aufgaben an und aktiviert den Start bei der Windows-Anmeldung. Den Autostart kannst du unter **Einstellungen → Mit Windows starten** abschalten.
-5. Zunächst Sensoren, Drehzahlen und Treiberstatus prüfen. Individuelle Lüfterwerte erst nach dieser Kontrolle einstellen.
+Windows-Build, Installer-Paket, 78 Kernprüfungen und 13 native UI-Simulationen wurden geprüft. **Kein neuer Funktionstest der Lüftersteuerung oder Treiberinstallation auf echter Apple-Hardware.** MacBreeze-App und Setup sind nicht codesigniert; der separat mitgelieferte offizielle PawnIO-Installer ist unverändert und signiert.
 
-Die Desktop-Verknüpfung verwendet eine geplante Aufgabe mit erhöhten Rechten; die App arbeitet weiterhin als Administrator. Das Schließen des Fensters kann die App im Infobereich weiterlaufen lassen. Zum Beenden dort das Kontextmenü verwenden.
+Selbst bauen: `build.bat`, anschließend `powershell -NoProfile -File installer\build-installer.ps1`. Der Build lädt bei Bedarf den über SHA-256 festgelegten offiziellen PawnIO-Installer herunter, installiert ihn aber nicht.
 
-**Voraussetzungen:** Intel-Mac mit Windows/Boot Camp, .NET Framework 4.x einschließlich WPF und Administratorrechte für den Hardwarezugriff. Die Programme sind für x86 gebaut. Für Apple Silicon oder beliebige Windows-PCs wird keine Lüfterunterstützung zugesagt.
+[Build-Anleitung](docs/BUILD.md) · [Prüfbericht](docs/VERIFICATION-2.2.md) · [Änderungen](CHANGELOG.md) · [Release DE/EN](docs/releases/v2.2.0.md)
 
-**T2-Macs:** Der beigefügte Einrichtungshelfer verändert die Windows-Testsignatur und installiert PawnIO 2.0.1 unrestricted. Das senkt Sicherheitsbeschränkungen des Systems. Vor dem Aufruf die [T2-Hinweise](docs/INSTALLATION.md#t2-macs) lesen; die Funktion ist kein gewöhnlicher Reparaturknopf ohne Systemänderungen.
+## Lizenz
 
-## Bedienung
-
-- **Auto:** Steuerung dem Mac überlassen. **Max:** maximale vom SMC gemeldete Drehzahl. **Manuell:** Zielwert einstellen und anwenden.
-- **Kurve:** Sensor auswählen, Punkte verschieben, per Doppelklick ergänzen oder per Rechtsklick entfernen; anschließend **Kurve anwenden** wählen.
-- **Profile:** Eine geprüfte Einstellung benennen und speichern. Ein Startprofil kann gesondert gewählt werden.
-- **Sensoren/System:** Messwerte und Last beobachten. Hinweise zur Wärmeentwicklung sind heuristische Einschätzungen, keine Hardwarediagnose.
-- **Einstellungen:** Sprache, Look, Autostart, Infobereich, Overlay und Temperaturregeln anpassen.
-
-Einstellungen und Protokolle liegen in `%APPDATA%\MacBreeze`. Sie gehören nicht ins Repository oder in einen ungeprüften Fehlerbericht.
-
-## Designs und Farbauswahl
-
-**Studio · Cockpit · Fokus** sind die drei neuen Designs. Dazu kommen die fünf klassischen Looks Modern dunkel, Gaming / RGB, macOS hell, macOS dunkel und Minimal: **acht Auswahlmöglichkeiten insgesamt**.
-
-Unter **Einstellungen → Look** das Layout ändern. Darunter bei **Akzentfarbe** einen Vorschlag auswählen oder einen Hexcode als `#RRGGBB` eingeben und **Übernehmen** wählen. **Designfarbe** stellt den Standard des jeweiligen Looks wieder her.
-
-![Tatsächliche Look- und Farbauswahl in MacBreeze 2.1 – simulierte UI-Sitzung](docs/screenshots/v21-studio-settings.png)
-
-Die [aktuelle Galerie](docs/SCREENSHOTS.md) zeigt die neuen nativen Oberflächen. Frühere Aufnahmen der fünf klassischen Looks stehen getrennt im [Screenshot-Archiv zu 2.0](docs/archive/SCREENSHOTS-2.0.md).
-
-## Entwicklung
-
-Unter Windows im Projektordner `build.bat` ausführen. Das Skript kompiliert GUI und Kommandozeilenprogramm und kopiert die benötigten Laufzeitdateien und Lizenzen nach `build\`. Visual Studio wird dafür nicht benötigt; der .NET-Framework-Compiler und die WPF-Bibliotheken müssen installiert sein.
-
-Weitere Informationen: [Build und Projektstruktur](docs/BUILD.md), [Änderungen](CHANGELOG.md), [Prüfumfang zur Version 2.1](docs/VERIFICATION-2.1.md).
-
-## Lizenz und Herkunft
-
-MacBreeze ist eine abgeleitete Version von RPMac von golirt1. Der Hauptcode steht unter **GPL-2.0-only**; Copyright- und Herkunftshinweise stehen in [NOTICE](NOTICE), der vollständige Lizenztext in [LICENSE](LICENSE).
-
-Für einzelne Komponenten gelten eigene Bedingungen: **InpOut32 (MIT)** und **AppleT2Smc (LGPL-2.1-or-later)**. Die Originaltexte und Quellen sind in [THIRD-PARTY.md](THIRD-PARTY.md) aufgeführt. Der PawnIO-Treiber wird vom Einrichtungshelfer separat heruntergeladen und ist nicht im Windows-Paket enthalten.
+Hauptprogramm: **GPL-2.0-only**. Komponenten haben eigene Lizenzbedingungen. Vollständige ursprüngliche Copyright- und Herkunftshinweise bleiben in [NOTICE](NOTICE), [LICENSE](LICENSE), [THIRD-PARTY.md](THIRD-PARTY.md) und `LICENSES/` erhalten und werden mitgeliefert.

@@ -1,33 +1,42 @@
-# MacBreeze 2.1 – aktuelle Oberflächen
+# MacBreeze 2.2 – Screenshots / interface
 
-Die drei neuen Designs sind **Studio**, **Cockpit** und **Fokus**. Zusätzlich sind die fünf klassischen Looks weiterhin auswählbar: **acht Looks insgesamt**. Die Akzentfarbe lässt sich unabhängig vom Look auswählen.
-
-Die folgenden Bilder zeigen die native App aus Version 2.1, keine Designentwürfe. Die Messwerte stammen aus einer isolierten Simulation ohne Hardwareverbindung; jedes Bild trägt einen entsprechenden Hinweis.
+Native MacBreeze-Oberfläche mit unserem Logo. Alle folgenden Aufnahmen verwenden **simulierte Messwerte ohne Hardwareverbindung**. / Native MacBreeze interface with our logo. All images use **simulated readings with no hardware connection**.
 
 ## Studio
 
-Navigation links, helle Karten und großzügige Drehzahlanzeigen.
+Deutsch:
 
-![MacBreeze 2.1 – Studio, simulierte Messwerte](screenshots/v21-studio.png)
+![studio DE – simulation](screenshots/v22-studio-de.png)
+
+English:
+
+![studio EN – simulation](screenshots/v22-studio-en.png)
 
 ## Cockpit
 
-Dunkle Instrumentenansicht mit seitlicher Drehzahl und kantigen Flächen.
+Deutsch:
 
-![MacBreeze 2.1 – Cockpit, simulierte Messwerte](screenshots/v21-cockpit.png)
+![cockpit DE – simulation](screenshots/v22-cockpit-de.png)
 
-## Fokus
+English:
 
-Kompakte Steuerung mit zentrierter Drehzahl und Reglern daneben.
+![cockpit EN – simulation](screenshots/v22-cockpit-en.png)
 
-![MacBreeze 2.1 – Fokus, simulierte Messwerte](screenshots/v21-focus.png)
+## Focus
 
-## Look auswählen und Farbe ändern
+Deutsch:
 
-Unter **Einstellungen → Look** stehen die drei neuen und die fünf klassischen Looks. Unter **Akzentfarbe** einen Vorschlag auswählen oder einen Hexcode wie `#11776F` eingeben und **Übernehmen** wählen. **Designfarbe** setzt den Akzent auf den Standard des jeweiligen Looks zurück. Die Auswahl bleibt nach dem Neustart erhalten.
+![focus DE – simulation](screenshots/v22-focus-de.png)
 
-![MacBreeze 2.1 – tatsächliche Look- und Farbauswahl](screenshots/v21-studio-settings.png)
+English:
 
-## Ältere Bilder
+![focus EN – simulation](screenshots/v22-focus-en.png)
 
-Die ursprünglichen 20 Aufnahmen der fünf klassischen Looks stehen getrennt im [Screenshot-Archiv zu Version 2.0](archive/SCREENSHOTS-2.0.md). Sie stellen nicht die neuen Designs dar.
+## Design und Farbauswahl / styles and colors
+
+Studio, Cockpit, Fokus/Focus und fünf klassische Designs: **acht Looks insgesamt**. Sechs Akzentvorschläge oder eigener Hexcode. / Three layouts plus five classic styles: **eight styles in total**. Six accent presets or a custom hex value.
+
+![Einstellungen DE – Simulation](screenshots/v22-settings-de.png)
+![Settings EN – simulation](screenshots/v22-settings-en.png)
+
+Ältere Aufnahmen / older images: [2.0 archive](archive/SCREENSHOTS-2.0.md). Dateien mit dem Präfix `v21-` im Bilderordner stammen aus Version 2.1.

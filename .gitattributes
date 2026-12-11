@@ -8,3 +8,5 @@
 *.sys binary
 *.lib binary
 *.bin binary
+# Preserve the original formatting of vendored PawnIO headers and license comments.
+src/pawnio/include/* whitespace=-blank-at-eol

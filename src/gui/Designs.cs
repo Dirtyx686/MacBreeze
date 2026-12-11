@@ -33,7 +33,7 @@ namespace MacBreeze {
         }
         void AddDesignHeading(Panel page) {
             if (!NewDesign) return;
-            string name = Look.Key == "studio" ? "Studio" : Look.Key == "cockpit" ? "Cockpit" : "Fokus";
+            string name = Look.Key == "studio" ? "Studio" : Look.Key == "cockpit" ? "Cockpit" : (Settings.Language == "de" ? "Fokus" : "Focus");
             var heading = new StackPanel { Margin = new Thickness(20, 12, 20, 16) };
             heading.Children.Add(new TextBlock { Text = "MACBREEZE / " + name.ToUpperInvariant(), Foreground = SUB, FontSize = 11 });
             heading.Children.Add(new TextBlock { Text = I18n.T("Fans"), Foreground = TXT, FontSize = 28, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 5, 0, 0) });
