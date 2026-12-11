@@ -1,5 +1,8 @@
 # Installing and updating MacBreeze 2.2
 
+Ubuntu 24.04 is also supported. Installation and the Linux hardware service are covered in the [Ubuntu guide](../Ubuntu/README.en.md). The following setup instructions apply to Windows.
+
+
 ## Installer or portable ZIP
 
 Download the setup EXE or the complete portable ZIP from [Release v2.2.0](https://github.com/Dirtyx686/MacBreeze/releases/tag/v2.2.0). Before updating, exit the running app through its system-tray menu. The window's X may only hide it.

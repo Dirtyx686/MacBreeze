@@ -1,5 +1,8 @@
 # MacBreeze 2.2 installieren oder aktualisieren
 
+Ubuntu 24.04 wird ebenfalls unterstützt. Installation und Linux-Hardwaredienst sind in der [Ubuntu-Anleitung](../Ubuntu/README.md) beschrieben. Die folgenden Setup-Schritte gelten für Windows.
+
+
 [English](INSTALLATION.en.md)
 
 ## Setup oder portables ZIP

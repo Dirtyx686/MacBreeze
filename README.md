@@ -4,13 +4,19 @@
 
 [Deutsch](README.md) · [English](README.en.md)
 
-**Lüftersteuerung und Systemmonitor für Intel-Macs unter Windows / Boot Camp.**
+**Lüftersteuerung und Systemmonitor für Intel-Macs unter Windows / Boot Camp und Ubuntu 24.04.**
 
 Dein MacBreeze-Design: **Studio, Cockpit oder Fokus**, dazu fünf klassische Looks und eine gespeicherte Akzentfarbe. Version 2.2 aktualisiert die T2-Anbindung und behebt Fehler bei Sensoren, Kurvenprofilen und Drehzahlwerten.
 
 [Setup herunterladen](https://github.com/Dirtyx686/MacBreeze/releases/download/v2.2.0/MacBreeze-2.2-Setup.exe) · [Alle Downloads und Prüfsummen](https://github.com/Dirtyx686/MacBreeze/releases/tag/v2.2.0) · [Installation](docs/INSTALLATION.md) · [Bilder](docs/SCREENSHOTS.md)
 
-## Neu in 2.2
+## Ubuntu 24.04
+
+Die native GTK-Version bietet Lüfterkurven, Temperatur- und Systemüberwachung, acht Designs und ein Symbol in der oberen GNOME-Leiste. **MacBreeze · Ubuntu** erscheint unter **Anwendungen anzeigen**. Der Linux-Hardwaredienst steuert die Lüfter über `macsmc_hwmon`.
+
+Geprüft auf MacBookPro15,1 mit Ubuntu 24.04 und GNOME 46 / Wayland. [Ubuntu installieren und einrichten](Ubuntu/README.md) · [English Ubuntu guide](Ubuntu/README.en.md). Die nachfolgenden Angaben zu Version 2.2 und zum Setup beziehen sich auf Windows.
+
+## Neu in 2.2 für Windows
 
 - **Signierte T2-Anbindung:** Das signierte SMC-Modul arbeitet mit regulärem PawnIO. Die neue Einrichtung benötigt weder die unrestricted-Ausgabe noch Änderungen an Windows-Testsignatur oder Startsicherheit.
 - **Erkennung und Abfrage:** Auf erkannten T2-Modellen wird fehlendes PawnIO separat angeboten. Vor der Installation erscheint eine Ja/Nein-Abfrage. Installer-Datei und Prüfsumme sind festgelegt; vorhandene Treiber werden nicht automatisch entfernt.

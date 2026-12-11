@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+if [[ $EUID -eq 0 ]]; then echo "Bitte aus dem normalen Benutzerkonto starten."; exit 1; fi
+sudo apt-get update
+sudo apt-get install -y --no-install-recommends python3 python3-gi python3-cairo python3-gi-cairo gir1.2-gtk-3.0 gir1.2-ayatanaappindicator3-0.1 gnome-terminal
+/usr/bin/python3 install.py

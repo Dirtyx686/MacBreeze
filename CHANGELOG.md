@@ -1,5 +1,11 @@
 # Änderungen
 
+## Ubuntu 0.2.2 — 11. Dezember 2026
+
+- Native GTK-Oberfläche für Ubuntu 24.04 mit GNOME-Symbol und Anwendungsstarter.
+- Lüfterkurven und Sensoren über Linux hwmon mit begrenztem Hardwaredienst.
+- Quellcode, eigenständige Installation und Ubuntu-Anleitungen auf Deutsch und Englisch.
+
 ## MacBreeze 2.2 — 11. Dezember 2026
 
 - Signiertes T2-SMC-Modul mit regulärem PawnIO 2.2.0; keine neue Testsignatur- oder Startsicherheitsänderung.

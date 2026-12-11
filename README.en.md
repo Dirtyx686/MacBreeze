@@ -4,13 +4,19 @@
 
 [Deutsch](README.md) · [English](README.en.md)
 
-**Fan control and system monitoring for Intel Macs running Windows / Boot Camp.**
+**Fan control and system monitoring for Intel Macs running Windows / Boot Camp and Ubuntu 24.04.**
 
 Your MacBreeze design: **Studio, Cockpit or Focus**, plus five classic styles and a saved accent color. Version 2.2 updates the T2 connection and fixes sensor, curve-profile and RPM-input bugs.
 
 [Download setup](https://github.com/Dirtyx686/MacBreeze/releases/download/v2.2.0/MacBreeze-2.2-Setup.exe) · [All downloads and checksums](https://github.com/Dirtyx686/MacBreeze/releases/tag/v2.2.0) · [Installation](docs/INSTALLATION.en.md) · [Screenshots](docs/SCREENSHOTS.md)
 
-## New in 2.2
+## Ubuntu 24.04
+
+The native GTK version provides fan curves, temperature and system monitoring, eight themes and a GNOME top-panel icon. **MacBreeze · Ubuntu** appears in **Show Applications**. Its Linux hardware service controls the fans through `macsmc_hwmon`.
+
+Verified on MacBookPro15,1 with Ubuntu 24.04 and GNOME 46 / Wayland. [Install and configure Ubuntu](Ubuntu/README.en.md) · [Deutsche Ubuntu-Anleitung](Ubuntu/README.md). The following version 2.2 and setup details describe the Windows edition.
+
+## New in 2.2 for Windows
 
 - **Signed T2 connection:** The signed SMC module works with regular PawnIO. The new setup needs neither the unrestricted edition nor changes to Windows test-signing or boot-security settings.
 - **Detection and confirmation:** On detected T2 models, missing PawnIO is offered as a separate step, with a Yes/No confirmation before installation. The installer version and hash are pinned. Existing drivers are not automatically removed.
